@@ -1,25 +1,29 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "T-Rex Dino",
-  "description": "Guide the pixel T-Rex across the desert and jump over cactus after cactus as the pace keeps rising in this free endless runner for your browser.",
-  "about": "T-Rex Dino is the classic pixel-art endless runner: a little dinosaur sprints across a black-and-white desert while cacti of every size come rushing toward it. One well-timed jump keeps the run alive, one mistimed jump ends it.\n\nThe game stretches to fit any screen, from a wide monitor to a phone held sideways. The simple rules hide a real challenge. The dinosaur keeps getting faster, cacti arrive alone or in wide clusters, and a short tap gives a lower hop than a long press, so you need to read each obstacle and adjust. Every 100 points the score counter flashes to celebrate your progress, and your best score is saved in the browser and shown as HI next to the current one.\n\nIt is ideal for a few minutes of pure reflex play, on a computer with the keyboard or on a phone with a single finger.",
-  "howToPlay": "Press Space, the Up arrow, click or tap to make the T-Rex jump; the first jump starts the run. Hold longer for a higher jump, and press the Down arrow or swipe down in mid-air to drop faster. Your score grows with the distance you cover, and the run ends as soon as you hit a cactus. After a crash, tap, click or press Space or Enter to run again.",
+  "description": "Run with a little green T-Rex, jump over rocks and spiky plants and duck under flying beetles in a free endless runner that keeps speeding up.",
+  "about": "T-Rex Dino is a simple endless runner with a friendly green dinosaur. It sprints across a sunny desert on its own, and your only job is to keep it alive: jump over rocks and clusters of spiky plants, and duck under the beetles that buzz in at different heights.\n\nThe run starts calm and gets faster every second, so obstacles arrive sooner and groups get wider. Low beetles must be jumped, mid-height beetles must be ducked, and high ones fly over your head if you just keep running. Hold the jump for a higher leap, or press down in the air to drop quickly and get ready for the next obstacle. Every 100 points the score flashes, and your best score is saved for each pace.\n\nChoose Easy, Normal or Fast before you start. The game follows the light or dark theme of the site, fills any screen, and on phones shows big JUMP and DUCK buttons that never cover the running track. It can be played entirely with the keyboard, pauses by itself when the tab loses focus, and announces the start, every 100 points, the pause and the final score to screen readers.",
+  "howToPlay": "The T-Rex runs by itself. Press Space or the Up arrow, or tap JUMP, to jump over rocks, spiky plants and low beetles; hold it for a higher jump. Press the Down arrow or hold DUCK to duck under mid-height beetles, or to drop faster while in the air. The run ends when you hit an obstacle, and the score grows with the distance you cover.",
   "controls": [
     {
       "input": "Space / ↑ / W",
       "action": "Jump (hold for a higher jump)"
     },
     {
-      "input": "Click / Tap",
-      "action": "Jump (hold for a higher jump), or restart after a crash"
+      "input": "↓ / S",
+      "action": "Duck, or drop faster in the air"
     },
     {
-      "input": "↓ / S / Swipe down",
-      "action": "Drop faster while in the air"
+      "input": "JUMP / DUCK buttons",
+      "action": "Jump and duck on touch screens"
     },
     {
-      "input": "Enter",
-      "action": "Restart after a crash"
+      "input": "Tap or click the field",
+      "action": "Jump"
+    },
+    {
+      "input": "Enter / Space",
+      "action": "Run again after a crash"
     },
     {
       "input": "P / Esc",
@@ -31,10 +35,11 @@
     }
   ],
   "tips": [
-    "Use short taps for single small cacti and hold the jump for wide groups.",
-    "Jump a little earlier as the game speeds up, since the dinosaur covers more ground in the air.",
-    "Press Down right after clearing a cactus to land sooner and be ready for the next one.",
-    "Keep your eyes on the right side of the screen so you see obstacles coming early."
+    "Tap the jump quickly for small rocks and hold it for wide groups of plants.",
+    "Watch the height of each beetle: jump the low ones, duck the middle ones and simply run under the high ones.",
+    "Press down right after clearing an obstacle to land sooner when the next one is close.",
+    "Jump a little earlier as the run speeds up: you cover more ground while in the air.",
+    "Start on Easy to learn the timing, then try Fast for the highest scores."
   ],
   "faq": [
     {
@@ -43,15 +48,15 @@
     },
     {
       "question": "Can I play T-Rex Dino on a phone or tablet?",
-      "answer": "Yes. The game fills the screen in any orientation: tap anywhere to jump, hold for a higher jump, swipe down to drop faster and tap again after a crash to restart. Holding the phone sideways gives the biggest view."
+      "answer": "Yes. On touch screens big JUMP and DUCK buttons appear below or beside the track, and you can also tap the field to jump. It works held upright or sideways."
     },
     {
-      "question": "Is my high score saved?",
-      "answer": "Yes. Your best score is saved in this browser and shown as HI next to your current score, even after you close the page."
+      "question": "Is my best score saved?",
+      "answer": "Yes. The best score for each pace (Easy, Normal and Fast) is saved in this browser and shown next to your current score."
     },
     {
       "question": "What happens if I switch tabs during a run?",
-      "answer": "The game pauses automatically. Tap, click or press Space when you come back to carry on from where you left off."
+      "answer": "The game pauses automatically. Choose Resume when you come back to carry on from where you left off."
     }
   ],
   "category": "Arcade",
@@ -59,7 +64,8 @@
     "dinosaur",
     "endless runner",
     "jump",
-    "pixel art",
+    "runner",
+    "arcade",
     "offline game"
   ],
   "author": "PewPlay",
