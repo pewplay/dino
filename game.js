@@ -62,6 +62,9 @@
   let ovActions = {};
   let time = 0;
   let touchUI = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const srStatus = $('sr-status');
+  function announce(msg) { if (srStatus) srStatus.textContent = msg; }
 
   // ── suoni ──
   let actx = null;
@@ -207,7 +210,7 @@
     dist += dx;
     const before = Math.floor(score / 100);
     score = Math.floor(dist / 10);
-    if (Math.floor(score / 100) > before) { flashT = 1; sfx.point(); }
+    if (Math.floor(score / 100) > before) { if (!reduced) flashT = 1; sfx.point(); announce('Score ' + score); }
     flashT = Math.max(0, flashT - dt);
     hintT = Math.max(0, hintT - dt);
 
@@ -242,6 +245,7 @@
     }
   }
   let jumpQueued = false;
+  let frozen = false;   // solo disposizioni screenshot/prove (__dino.arrange)
   function jump() {
     jumpQueued = false;
     if (dino.air || state !== 'playing') return;
@@ -266,6 +270,7 @@
     setTimeout(() => {
       if (state !== 'over') return;
       if (newBest) sfx.best();
+      announce('Game over. Score ' + score + (newBest ? '. New best!' : '.'));
       showActions('Game over', 'Score ' + score + (newBest ? ' · New best!' : '') + '\n' + LEVELS[level] + ' best: ' + best(), 'Run again', startRun, 'Main menu', openMenu);
     }, 550);
   }
@@ -395,7 +400,7 @@
     hud();
     if (hintT > 0 && state === 'playing') {
       // suggerimento nel cielo, in pixel dello schermo, centrato sul campo
-      const msg = touchUI ? 'Tap JUMP or the field to jump · DUCK to duck' : 'Space or ↑ to jump · ↓ to duck';
+      const msg = touchUI ? 'Tap JUMP or the field to jump · DUCK to duck' : 'Space or Up to jump · Down to duck';
       let fs = 16;
       ctx.font = '700 ' + fs + 'px system-ui, sans-serif';
       while (fs > 11 && ctx.measureText(msg).width > v.w - 32) { fs--; ctx.font = '700 ' + fs + 'px system-ui, sans-serif'; }
@@ -457,7 +462,7 @@
   function frame(now) {
     const dt = Math.min(0.04, (now - last) / 1000);
     last = now;
-    if (state === 'playing') {
+    if (state === 'playing' && !frozen) {
       // passi piccoli: niente ostacoli "saltati" a velocità alte
       const n = Math.ceil(dt / 0.01);
       for (let i = 0; i < n && state === 'playing'; i++) update(dt / n);
@@ -473,7 +478,9 @@
     recordEl.textContent = b ? LEVELS[level] + ' best: ' + b : '';
   }
   function startRun() {
+    frozen = false;
     newRun();
+    announce('Run started. ' + LEVELS[level] + ' pace.');
     state = 'playing';
     last = performance.now();
     hideOverlay();
@@ -494,12 +501,14 @@
     ovSecondary.classList.toggle('hidden', !secondary);
     ovActions = { primary: onPrimary, secondary: onSecondary };
     overlay.classList.remove('hidden');
+    ovPrimary.focus();
   }
   function hideOverlay() { overlay.classList.add('hidden'); startEl.classList.add('hidden'); }
   function pause() {
     if (state !== 'playing') return;
     state = 'paused';
     jumpHeld = false; duckHeld = false; jumpQueued = false; padPress.clear();
+    announce('Paused. Score ' + score + '.');
     showActions('Paused', 'Score ' + score, 'Resume', resume, 'Main menu', openMenu);
   }
   function resume() {
@@ -581,15 +590,51 @@
   function press(btn, fn) { btn.addEventListener('click', e => { audio(); sfx.click(); btn.blur(); fn(e); }); }
   segBtns.forEach(b => press(b, () => { level = Number(b.dataset.level); store.set('level', level); paintLevel(); }));
   press($('btn-play'), startRun);
-  press(ovPrimary, () => ovActions.primary && ovActions.primary());
+  press(ovPrimary, () => { if (state === 'over' && performance.now() - overT < 700) return; if (ovActions.primary) ovActions.primary(); });
   press(ovSecondary, () => ovActions.secondary && ovActions.secondary());
   press(btnPause, () => { if (state === 'playing') pause(); else if (state === 'paused') resume(); });
   press(btnSound, () => setSound(!soundOn));
   for (const b of [btnPause, btnSound]) b.addEventListener('pointerdown', e => e.stopPropagation());
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  window.addEventListener('blur', () => { keyJump = false; keyDuck = false; padPress.clear(); if (dino) syncPads(); });
+  window.addEventListener('blur', () => { keyJump = false; keyDuck = false; padPress.clear(); if (dino) syncPads(); pause(); });
   window.addEventListener('resize', resize);
+
+  // ── disposizioni per screenshot/prove (non toccano salvataggi) ──
+  function arrange(n) {
+    newRun();
+    frozen = true; state = 'playing'; hintT = 0; flashT = 0;
+    hideOverlay(); layout();
+    const plant = (x, hs) => {
+      const stems = []; let wx = 0;
+      for (const h of hs) { stems.push({ dx: wx, w: 17, h, arms: true }); wx += 23; }
+      return { t: 'plant', x, w: wx - 6, h: Math.max(...hs), by: 0, stems };
+    };
+    if (n === 1) {
+      score = 128; dist = 1280; speed = START_SPEED[level];
+      dino.y = 62; dino.air = true; dino.vy = 120;
+      obstacles = [plant(120, [44, 52]), { t: 'rock', x: 330, w: 36, h: 26, by: 0 }, plant(500, [40])];
+    } else if (n === 2) {
+      score = 342; dist = 3420; speed = 520;
+      dino.duck = true; duckHeld = true;
+      obstacles = [{ t: 'bug', x: 96, w: 40, h: 22, by: 34, flap: 0.4 }, plant(320, [48, 38, 50]), { t: 'rock', x: 520, w: 32, h: 24, by: 0 }];
+    } else {
+      score = 517; dist = 5170; speed = 640;
+      dino.legT = 1;
+      obstacles = [{ t: 'bug', x: 260, w: 40, h: 22, by: 60, flap: 0.1 }, { t: 'rock', x: 430, w: 38, h: 28, by: 0 }, plant(560, [46, 54])];
+    }
+    clouds = [{ x: 180, y: 34, w: 64 }, { x: 420, y: 58, w: 52 }, { x: 560, y: 28, w: 70 }];
+    draw();
+  }
+  window.__dino = {
+    arrange,
+    state: () => ({
+      state, level, score, speed: Math.round(speed), frozen,
+      dinoY: Math.round(dino ? dino.y : 0), air: !!(dino && dino.air), duck: !!(dino && dino.duck),
+      obstacles: obstacles ? obstacles.map(o => ({ t: o.t, x: Math.round(o.x), by: o.by })) : [],
+      best: best(), soundOn,
+    }),
+  };
 
   // ── avvio ──
   setSound(soundOn);

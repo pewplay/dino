@@ -11,7 +11,8 @@
 </head>
 <body>
   <main id="app">
-    <canvas id="game" aria-label="T-Rex Dino running field"></canvas>
+    <canvas id="game" role="img" aria-label="T-Rex Dino running field: jump over rocks and spiky plants, duck under flying beetles"></canvas>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
 
     <div class="topbar">
       <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
@@ -49,7 +50,7 @@
     </section>
 
     <div id="overlay" class="pp-overlay hidden">
-      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+      <div class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="ov-name">
         <div class="pp-head">
           <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#e6f4ec"/><rect x="6" y="40" width="40" height="3" rx="1.5" fill="#c9a66b"/><path d="M14 38v-9c0-6 4-10 10-10h4v-4c0-2 1.5-3.5 3.5-3.5h6c2 0 3.5 1.5 3.5 3.5v5c0 2-1.5 3.5-3.5 3.5H33v7c0 4-3 7-7 7h-1v3h-3v-3h-3v3h-3z" fill="#2f9e6b"/><circle cx="35" cy="15.5" r="1.6" fill="#fff"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>

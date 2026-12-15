@@ -27,6 +27,13 @@ html, body {
   z-index: 4;
 }
 #overlay { z-index: 6; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-panel { animation: none; }
+}
 
 /* una sola scheda: la schermata iniziale resta stretta e centrata */
 .pp-start-inner { width: min(560px, 100%); }

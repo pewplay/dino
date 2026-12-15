@@ -7,7 +7,7 @@
 | Source code (HTML, CSS, JS) | [MIT](LICENSE) |
 | Artwork, sounds and texts | [CC BY 4.0](LICENSE-ASSETS) |
 
-Everything in this repository was made by PewPlay: no third-party code, images, sounds or fonts. The dinosaur and the obstacles are drawn in code and the sounds are generated in the browser.
+Everything in this repository was made by PewPlay: no third-party code, images, sounds or fonts.
 
 ## Using this game
 
