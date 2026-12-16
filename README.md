@@ -2,7 +2,7 @@
 
 ▶ **[Play T-Rex Dino on PewPlay](https://www.pewplay.com/dino/)** — free, in your browser, no download.
 
-Run with a little green T-Rex, jump over rocks and spiky plants and duck under flying beetles in a free endless runner that keeps speeding up.
+Run with a little green T-Rex, jump over rocks and spiky plants and duck under flying beetles in a free endless runner through a sunny canyon that keeps speeding up. Pace top-left, big scoreboard top-centre, no bars.
 
 ## How to play
 
@@ -12,11 +12,12 @@ The T-Rex runs by itself. Press Space or the Up arrow, or tap JUMP, to jump over
 |---|---|
 | Space / ↑ / W | Jump (hold for a higher jump) |
 | ↓ / S | Duck, or drop faster in the air |
-| JUMP / DUCK buttons | Jump and duck on touch screens |
+| JUMP / DUCK ghost buttons | Jump and duck on touch screens (see-through at rest) |
 | Tap or click the field | Jump |
 | Enter / Space | Run again after a crash |
 | P / Esc | Pause or resume |
 | M | Sound on or off |
+| Red button top-right | Fullscreen on or off (Esc leaves fullscreen without pausing) |
 
 ## Run it locally
 
