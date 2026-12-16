@@ -16,16 +16,16 @@
   // ── colori: due palette che seguono il tema del sito ──
   const THEMES = {
     light: {
-      bg: '#f7f7fa', sky: '#e7f1fa', hill: '#d3e4ef', hill2: '#c3d9e7', ground: '#efe3c8', line: '#c09a5c', pebble: '#d9c7a2',
+      bg: '#f7ecd2', sky: '#bfe3f2', skyBot: '#fdf3d8', hill: '#ecd9ae', hill2: '#e3c48d', mesa: '#e0a878', mesa2: '#c97b4a', ground: '#eed9ac', ground2: '#e2c78d', line: '#b98a4e', pebble: '#cdb083', shadow: 'rgba(120,80,30,.28)', dust: 'rgba(214,182,120,.55)',
       dino: '#2f9e6b', dinoDark: '#23794f', belly: '#bfe6cf', eye: '#ffffff', pupil: '#161622',
       rock: '#8a7f72', rockHi: '#a89d90', plant: '#3b8f4f', plantHi: '#5bb06e', bug: '#c2410c', bugHi: '#e2683a', wing: '#f6d9a8',
-      cloud: '#ffffff', sun: '#ffd36b', text: '#161622', muted: '#5f5f73', pad: '#ffffff', padBorder: '#d6d5df',
+      cloud: '#ffffff', sun: '#ffd36b', text: '#161622', muted: '#5f5f73', 
     },
     dark: {
-      bg: '#0a0a0f', sky: '#141a29', hill: '#1b2335', hill2: '#212b40', ground: '#29242d', line: '#7a6547', pebble: '#3a333e',
+      bg: '#241a20', sky: '#1c2438', skyBot: '#7a4a3a', hill: '#4a3438', hill2: '#5a3d34', mesa: '#54383c', mesa2: '#6e4638', ground: '#3d2f28', ground2: '#33261f', line: '#8a6547', pebble: '#544236', shadow: 'rgba(0,0,0,.4)', dust: 'rgba(160,120,80,.4)',
       dino: '#3cc488', dinoDark: '#2b9a69', belly: '#1f6345', eye: '#ffffff', pupil: '#0a0a0f',
       rock: '#77717e', rockHi: '#8f899a', plant: '#4cae68', plantHi: '#6cc985', bug: '#f0703a', bugHi: '#ff935f', wing: '#ffd9a0',
-      cloud: '#212a3d', sun: '#e9e4cf', text: '#f2f2f7', muted: '#a1a1b3', pad: '#1c1c27', padBorder: '#33334a',
+      cloud: '#212a3d', sun: '#e9e4cf', text: '#f2f2f7', muted: '#a1a1b3', 
     },
   };
   let COL = THEMES.dark;
@@ -49,7 +49,10 @@
   const overlay = $('overlay'), ovTitle = $('ov-title'), ovText = $('ov-text');
   const startEl = $('start'), recordEl = $('record');
   const ovPrimary = $('ov-primary'), ovSecondary = $('ov-secondary');
-  const btnPause = $('btn-pause'), btnSound = $('btn-sound');
+  const btnPause = $('btn-pause'), btnSound = $('btn-sound'), btnFs = $('btn-fullscreen');
+  const hudMode = $('hud-mode'), hudModeName = $('hud-mode-name'), hudModeSub = $('hud-mode-sub');
+  const scoreEl = $('scoreboard'), sbScore = $('sb-score'), sbBest = $('sb-best');
+  const touchEl = $('touch-controls'), btnJump = $('btn-jump'), btnDuck = $('btn-duck');
   const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
 
   // ── stato ──
@@ -59,6 +62,7 @@
   let state = 'menu';            // menu | playing | paused | over
   let dino, obstacles, clouds, pebbles, speed, dist, score, nextGap, flashT, hintT, overT, newBest;
   let jumpHeld = false, duckHeld = false;
+  let dust = [], dustT = 0;
   let ovActions = {};
   let time = 0;
   let touchUI = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -98,13 +102,13 @@
     click() { tone(660, 0.04, 'sine', 0.05); },
   };
 
-  // ── layout: campo, barra in alto e comandi a schermo ──
-  // margini dal bordo (README del template, punti 9 e 10): campo a 16 px, barra in alto a 24 px dai lati e
-  // 16 px dall'alto, comandi a 24 px dai lati e 26 px dal fondo con 14 px dal campo; più la zona sicura.
-  const EDGE = 16, HEAD_X = 24, HEAD_Y = 16, BTN_H = 44, BTN_W = 96, CTRL_SIDE = 24, CTRL_BOTTOM = 26, GAP = 14;
+  // ── layout: scena a tutto schermo, zero barre ──
+  // HUD nel DOM sopra il cielo: modalità alto-sinistra, punteggio grande
+  // alto-centro, fullscreen rosso + pausa/audio alto-destra, JUMP/DUCK
+  // fantasma in basso (solo touch). In verticale il terreno sale e sotto
+  // resta il primo piano del deserto, dove stanno i pulsanti.
   let SAFE = { t: 0, r: 0, b: 0, l: 0 };
-  let view = { x: 0, y: 0, s: 1, w: 300, h: 200, vw: 400, top: 0 };
-  let pads = [];
+  let view = { x: 0, y: 0, s: 1, w: 300, h: 200, vw: 400, top: 0, extra: 0 };
   function readSafe() {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
@@ -120,41 +124,12 @@
     readSafe();
     layout();
   }
-  // il campo prende tutto il riquadro: la larghezza visibile del mondo è almeno MINW (640 se il riquadro è
-  // largo), l'altezza in più diventa cielo sopra al mondo
-  function fitField(x0, y0, x1, y1) {
-    const bw = x1 - x0, bh = y1 - y0;
-    if (bw <= 0 || bh <= 0) return null;
-    const pref = bw > bh ? WIDE_W : MINW;
-    const s = Math.min(bh / WH, bw / pref);
-    let w = bw;
-    if (w / s > MAXW) w = MAXW * s;
-    return { s, w, h: bh, x: x0 + (bw - w) / 2, y: y0, vw: w / s, top: bh / s - WH };
-  }
-  // prova le disposizioni possibili e tiene quella col campo più grande (a parità, i comandi più grandi)
   function layout() {
-    const S = SAFE;
-    const top = S.t + HEAD_Y + BTN_H + 10, left = S.l + EDGE, right = W - S.r - EDGE, bottom = H - S.b - EDGE;
-    if (!touchUI) { view = fitField(left, top, right, bottom) || view; pads = []; return; }
-    let best = null;
-    for (const R of [48, 42, 36, 32]) {
-      const cy = H - S.b - CTRL_BOTTOM - R;
-      const lx = S.l + CTRL_SIDE + R, rx = W - S.r - CTRL_SIDE - R;
-      // A: comandi sotto il campo (giù a sinistra, salto a destra)
-      const a = fitField(left, top, right, cy - R - GAP);
-      // B: comandi ai lati del campo, in basso vicino ai pollici
-      const b = fitField(S.l + CTRL_SIDE + 2 * R + GAP, top, W - S.r - CTRL_SIDE - 2 * R - GAP, bottom);
-      for (const f of [a, b]) {
-        if (!f) continue;
-        const score = f.s * 1000 + R;
-        if (!best || score > best.score) best = { score, f, pads: [{ id: 'duck', x: lx, y: cy, r: R }, { id: 'jump', x: rx, y: cy, r: R }] };
-      }
-    }
-    if (best) { view = best.f; pads = best.pads; }
-  }
-  function padAt(px, py) {
-    for (const p of pads) if (Math.hypot(px - p.x, py - p.y) <= p.r + 10) return p;
-    return null;
+    const pref = W > H ? WIDE_W : MINW;
+    const s = W / pref;
+    const fullTop = H / s - WH;
+    const top = fullTop > 180 ? 0.68 * (H / s) - GY : fullTop;
+    view = { x: 0, y: 0, s, w: W, h: H, vw: pref, top, extra: H / s - top - WH };
   }
 
   // ── partita ──
@@ -163,7 +138,7 @@
     obstacles = [];
     speed = START_SPEED[level];
     dist = 0; score = 0; flashT = 0; hintT = 4; overT = 0; newBest = false;
-    nextGap = speed * 1.4;
+    nextGap = speed * 1.4; dust = [];
     clouds = [];
     for (let i = 0; i < 5; i++) clouds.push({ x: rnd(0, 1200), y: rnd(26, 90), w: rnd(46, 80) });
     pebbles = [];
@@ -222,11 +197,18 @@
       if (duckHeld) g *= 3.2;
       dino.vy -= g * dt;
       dino.y += dino.vy * dt;
-      if (dino.y <= 0) { dino.y = 0; dino.vy = 0; dino.air = false; sfx.land(); }
+      if (dino.y <= 0) { dino.y = 0; dino.vy = 0; dino.air = false; sfx.land();
+        if (!reduced) for (let i = 0; i < 6; i++) dust.push({ x: DINO_X + rnd(2, 30), y: 2, vx: rnd(-70, -15), vy: rnd(8, 30), r: rnd(2.5, 5), t: 0 }); }
     } else if (jumpQueued) {
       jump();
     }
     dino.legT += dt * speed / 40;
+    if (!reduced) {
+      dustT -= dt;
+      if (!dino.air && dustT <= 0) { dustT = 0.09; dust.push({ x: DINO_X + 6, y: 2, vx: -speed * 0.16, vy: rnd(6, 20), r: rnd(2.5, 5), t: 0 }); }
+      for (const p of dust) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 26 * dt; p.r += 7 * dt; }
+      dust = dust.filter(p => p.t < 0.55);
+    }
     dino.blink -= dt; if (dino.blink < -3) dino.blink = 0.12;
 
     // ostacoli
@@ -262,7 +244,7 @@
   function crash() {
     dino.dead = true;
     state = 'over';
-    jumpHeld = false; duckHeld = false; jumpQueued = false; padPress.clear();
+    jumpHeld = false; duckHeld = false; jumpQueued = false; padPress.clear(); paintTouchBtns();
     sfx.crash();
     const b = best();
     if (score > b) { store.set('best-' + level, score); newBest = b > 0; }
@@ -307,6 +289,11 @@
       fillRR(12, -30, 14, 16, 6, COL.belly);
       fillRR(20, -42, 12, 14, 5, COL.dino);
       fillRR(20, -50, 25, 17, 6, COL.dino);
+      ctx.fillStyle = COL.dinoDark;
+      for (const [px, py] of [[8, -40], [15, -43], [22, -44]]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 4, py - 6); ctx.lineTo(px + 8, py); ctx.closePath(); ctx.fill(); }
+      ctx.beginPath(); ctx.arc(11, -32, 3.2, 0, Math.PI * 2); ctx.arc(17, -26, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(40, -36); ctx.lineTo(43, -36); ctx.lineTo(41.5, -32.5); ctx.closePath(); ctx.fill();
       fillRR(37, -40, 8, 4, 2, COL.dinoDark);
       fillRR(29, -28, 8, 4, 2, COL.dinoDark);
       eye(33, -44);
@@ -337,6 +324,8 @@
       ctx.beginPath();
       ctx.moveTo(o.x, base); ctx.lineTo(o.x + o.w * 0.12, base - o.h * 0.6); ctx.lineTo(o.x + o.w * 0.42, base - o.h);
       ctx.lineTo(o.x + o.w * 0.78, base - o.h * 0.86); ctx.lineTo(o.x + o.w, base - o.h * 0.3); ctx.lineTo(o.x + o.w, base); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = COL.rockHi; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(o.x + o.w * 0.55, base - o.h * 0.8); ctx.lineTo(o.x + o.w * 0.45, base - o.h * 0.45); ctx.lineTo(o.x + o.w * 0.6, base - o.h * 0.2); ctx.stroke();
       ctx.fillStyle = COL.rockHi;
       ctx.beginPath(); ctx.moveTo(o.x + o.w * 0.42, base - o.h); ctx.lineTo(o.x + o.w * 0.78, base - o.h * 0.86); ctx.lineTo(o.x + o.w * 0.5, base - o.h * 0.55); ctx.closePath(); ctx.fill();
     } else if (o.t === 'plant') {
@@ -344,6 +333,8 @@
         const x = o.x + s.dx;
         fillRR(x, base - s.h, s.w, s.h, s.w / 2, COL.plant);
         fillRR(x + s.w * 0.3, base - s.h + 6, s.w * 0.22, s.h - 12, 3, COL.plantHi);
+        ctx.fillStyle = '#e2683a'; ctx.beginPath(); ctx.arc(x + s.w / 2, base - s.h - 1, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(x + s.w / 2, base - s.h - 1, 1.3, 0, Math.PI * 2); ctx.fill();
         if (s.arms) {
           fillRR(x - 6, base - s.h * 0.62, 7, 5, 2.5, COL.plant);
           fillRR(x - 6, base - s.h * 0.62 - 10, 6, 14, 3, COL.plant);
@@ -365,51 +356,111 @@
       ctx.fillStyle = COL.bug;
       ctx.beginPath(); ctx.arc(o.x + 5, y + 12, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = COL.eye; ctx.beginPath(); ctx.arc(o.x + 3.5, y + 10.5, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = COL.bug; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (const lx of [16, 23, 30]) { ctx.beginPath(); ctx.moveTo(o.x + lx, y + 20); ctx.lineTo(o.x + lx - 3, y + 27); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.4;
+      for (const sx of [24, 31]) { ctx.beginPath(); ctx.moveTo(o.x + sx, y + 4); ctx.lineTo(o.x + sx, y + 20); ctx.stroke(); }
     }
   }
 
+  function mesas(par, base, hMax, col, col2, seed) {
+    // altopiani piatti del canyon, parallasse deterministica
+    const vw = view.vw, span = 340;
+    const off = (dist * par + seed) % span;
+    ctx.fillStyle = col;
+    for (let x = -off - span; x < vw + span; x += span) {
+      const h1 = hMax * (0.75 + 0.25 * Math.sin((x + seed) * 0.01));
+      ctx.beginPath();
+      ctx.moveTo(x, base); ctx.lineTo(x + 34, base - h1); ctx.lineTo(x + 150, base - h1);
+      ctx.lineTo(x + 186, base); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col2;
+      ctx.fillRect(x + 44, base - h1 + 12, 96, 5);
+      ctx.fillRect(x + 56, base - h1 + 26, 72, 4);
+      ctx.fillStyle = col;
+      const h2 = hMax * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x + 200, base); ctx.lineTo(x + 226, base - h2); ctx.lineTo(x + 292, base - h2);
+      ctx.lineTo(x + 316, base); ctx.closePath(); ctx.fill();
+    }
+  }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+    syncHud();
     if (state === 'menu' || !dino) return;
     const v = view;
-    // campo: rettangolo con angoli arrotondati
-    ctx.save();
-    rr(v.x, v.y, v.w, v.h, 14); ctx.clip();
-    ctx.setTransform(v.s * dpr, 0, 0, v.s * dpr, v.x * dpr, (v.y + v.top * v.s) * dpr);
-    const vw = v.vw;
-    ctx.fillStyle = COL.sky; ctx.fillRect(0, -v.top - 2, vw, WH + v.top + 4);
-    ctx.fillStyle = COL.sun; ctx.beginPath(); ctx.arc(vw - 70, 46 - v.top * 0.55, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.setTransform(v.s * dpr, 0, 0, v.s * dpr, 0, v.top * v.s * dpr);
+    const vw = v.vw, topY = -v.top - 2, botY = WH + Math.max(0, v.extra) + 4;
+    const sky = ctx.createLinearGradient(0, topY, 0, GY);
+    sky.addColorStop(0, COL.sky); sky.addColorStop(1, COL.skyBot);
+    ctx.fillStyle = sky; ctx.fillRect(0, topY, vw, GY - topY);
+    // sole con alone
+    const sunX = vw - 78, sunY = Math.max(topY + 52, 40 - v.top * 0.4);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = COL.sun;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 19, 0, Math.PI * 2); ctx.fill();
     for (const c of clouds) {
       ctx.fillStyle = COL.cloud;
-      fillRR(c.x, c.y, c.w, 14, 7, COL.cloud);
-      ctx.beginPath(); ctx.arc(c.x + c.w * 0.4, c.y + 2, c.w * 0.18, 0, Math.PI * 2); ctx.fill();
+      fillRR(c.x, c.y - v.top * 0.35, c.w, 14, 7, COL.cloud);
+      ctx.beginPath(); ctx.arc(c.x + c.w * 0.4, c.y - v.top * 0.35 + 2, c.w * 0.18, 0, Math.PI * 2); ctx.fill();
     }
-    // colline lontane
-    hills(COL.hill, 0.12, 34, 160, 0.012);
-    hills(COL.hill2, 0.25, 22, 178, 0.02);
-    // terreno
-    ctx.fillStyle = COL.ground; ctx.fillRect(0, GY, vw, WH - GY + 2);
-    ctx.fillStyle = COL.line; ctx.fillRect(0, GY - 1, vw, 2);
+    mesas(0.03, GY, 132, COL.hill, COL.hill2, 120);
+    mesas(0.06, GY, 92, COL.mesa, COL.mesa2, 40);
+    // uccelli lontani
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const bx = ((i * 173 + 60 - dist * 0.05) % (vw + 80) + vw + 80) % (vw + 80) - 40;
+      const by = 26 - v.top * 0.3 + (i % 3) * 15 + Math.sin(time * 2 + i) * 2;
+      const flap = Math.sin(time * 6 + i * 1.7) * 3;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by + flap); ctx.quadraticCurveTo(bx - 2, by - 3, bx, by);
+      ctx.quadraticCurveTo(bx + 2, by - 3, bx + 7, by + flap);
+      ctx.stroke();
+    }
+    hills(COL.hill, 0.14, 30, 172, 0.012);
+    mesas(0.2, GY, 52, COL.mesa2, COL.mesa, 210);
+    hills(COL.hill2, 0.3, 18, 186, 0.02);
+    // terreno e primo piano
+    const gg = ctx.createLinearGradient(0, GY, 0, botY);
+    gg.addColorStop(0, COL.ground); gg.addColorStop(1, COL.ground2);
+    ctx.fillStyle = gg; ctx.fillRect(0, GY, vw, botY - GY);
+    ctx.fillStyle = COL.line; ctx.fillRect(0, GY - 1, vw, 2.5);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = COL.pebble;
+    for (let i = 1; i <= 4; i++) {
+      const yy = GY + i * 26 + (v.extra > 60 ? i * v.extra / 6 : 0);
+      if (yy < botY - 4) ctx.fillRect(0, yy, vw, 1.6);
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = COL.pebble;
-    for (const p of pebbles) ctx.fillRect(p.x, GY + p.y, p.w, 2);
-    for (const o of obstacles) drawObstacle(o);
-    drawDino();
-    ctx.restore();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    hud();
-    if (hintT > 0 && state === 'playing') {
-      // suggerimento nel cielo, in pixel dello schermo, centrato sul campo
-      const msg = touchUI ? 'Tap JUMP or the field to jump · DUCK to duck' : 'Space or Up to jump · Down to duck';
-      let fs = 16;
-      ctx.font = '700 ' + fs + 'px system-ui, sans-serif';
-      while (fs > 11 && ctx.measureText(msg).width > v.w - 32) { fs--; ctx.font = '700 ' + fs + 'px system-ui, sans-serif'; }
-      ctx.globalAlpha = Math.min(1, hintT);
-      ctx.fillStyle = COL.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(msg, v.x + v.w / 2, v.y + Math.max(30, (v.top + 30) * v.s));
-      ctx.globalAlpha = 1;
+    for (const p of pebbles) {
+      ctx.fillRect(p.x, GY + p.y, p.w, 2);
+      if (v.extra > 60) ctx.fillRect((p.x * 1.7) % vw, GY + 60 + (p.y * 3.1) % Math.max(30, v.extra - 40), p.w + 3, 2.6);
     }
-    drawPads();
+    // ciuffi d'erba secca che scorrono col terreno
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    const tuftOff = dist % 130;
+    for (let x = -tuftOff; x < vw; x += 130) {
+      const tx = x + 60;
+      ctx.beginPath();
+      ctx.moveTo(tx, GY + 3); ctx.lineTo(tx - 4, GY - 7);
+      ctx.moveTo(tx + 4, GY + 3); ctx.lineTo(tx + 5, GY - 9);
+      ctx.moveTo(tx + 8, GY + 3); ctx.lineTo(tx + 13, GY - 6);
+      ctx.stroke();
+    }
+    for (const o of obstacles) drawObstacle(o);
+    // ombra del dinosauro + polvere
+    ctx.fillStyle = COL.shadow;
+    const shW = 30 * Math.max(0.35, 1 - dino.y / 190);
+    ctx.beginPath(); ctx.ellipse(DINO_X + 24, GY + 5, shW, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = COL.dust;
+    for (const p of dust) {
+      ctx.globalAlpha = Math.max(0, 0.8 - p.t * 1.4);
+      ctx.beginPath(); ctx.arc(p.x, GY - p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawDino();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function hills(c, par, amp, base, freq) {
     const off = dist * par;
@@ -422,39 +473,28 @@
     ctx.lineTo(view.vw + 10, GY); ctx.closePath(); ctx.fill();
   }
   function pad5(n) { return String(n).padStart(5, '0'); }
-  function hud() {
-    const hx = SAFE.l + HEAD_X, cy = SAFE.t + HEAD_Y + BTN_H / 2;
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const blink = flashT > 0 && Math.floor(flashT * 8) % 2 === 0;
-    ctx.font = '800 20px system-ui, sans-serif';
-    ctx.fillStyle = blink ? COL.muted : COL.text;
-    const s = pad5(score);
-    ctx.fillText(s, hx, cy);
-    const w = ctx.measureText(s).width;
-    ctx.font = '700 14px system-ui, sans-serif';
-    ctx.fillStyle = COL.muted;
-    const room = W - SAFE.r - HEAD_X - BTN_W - 12 - (hx + w + 14);
-    const b = 'Best ' + pad5(Math.max(best(), score));
-    if (room > ctx.measureText(b).width) ctx.fillText(b, hx + w + 14, cy + 1);
-  }
-  function drawPads() {
-    if (!touchUI || !pads.length || state === 'menu') return;
-    for (const p of pads) {
-      const on = Array.from(padPress.values()).indexOf(p.id) >= 0;
-      ctx.fillStyle = on ? '#6a4af0' : COL.pad;
-      ctx.strokeStyle = on ? '#6a4af0' : COL.padBorder; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      const fg = on ? '#ffffff' : COL.text;
-      ctx.fillStyle = fg;
-      const a = p.r * 0.34, up = p.id === 'jump', cy = p.y - p.r * 0.14;
-      ctx.beginPath();
-      if (up) { ctx.moveTo(p.x, cy - a); ctx.lineTo(p.x + a, cy + a * 0.5); ctx.lineTo(p.x - a, cy + a * 0.5); }
-      else { ctx.moveTo(p.x, cy + a * 0.7); ctx.lineTo(p.x + a, cy - a * 0.8); ctx.lineTo(p.x - a, cy - a * 0.8); }
-      ctx.closePath(); ctx.fill();
-      ctx.font = '800 ' + Math.round(clamp(p.r * 0.27, 10, 13)) + 'px system-ui, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(up ? 'JUMP' : 'DUCK', p.x, p.y + p.r * 0.52);
-    }
+  // HUD nel DOM: modalità alto-sinistra, punteggio grande alto-centro,
+  // JUMP/DUCK fantasma solo touch e solo in partita. Niente pillole.
+  let hudCache = '';
+  function syncHud() {
+    const inGame = state !== 'menu' && !!dino;
+    hudMode.classList.toggle('hidden', !inGame);
+    scoreEl.classList.toggle('hidden', !inGame);
+    btnPause.classList.toggle('hidden', !inGame);
+    touchEl.classList.toggle('hidden', !(inGame && touchUI && state === 'playing'));
+    if (!inGame) { hudCache = ''; return; }
+    const hint = hintT > 0 && state === 'playing'
+      ? (touchUI ? 'Tap JUMP · hold DUCK' : 'Space jump · Down duck') : '';
+    const sub = hint || ('Endless run · best ' + Math.max(best(), score));
+    const flash = flashT > 0 && Math.floor(flashT * 8) % 2 === 0;
+    const key = [level, score, best(), sub, flash].join('|');
+    if (key === hudCache) return;
+    hudCache = key;
+    hudModeName.textContent = LEVELS[level] + ' pace';
+    hudModeSub.textContent = sub;
+    sbScore.textContent = pad5(score);
+    sbScore.classList.toggle('flash', flash);
+    sbBest.textContent = pad5(Math.max(best(), score));
   }
 
   // ── ciclo ──
@@ -507,7 +547,7 @@
   function pause() {
     if (state !== 'playing') return;
     state = 'paused';
-    jumpHeld = false; duckHeld = false; jumpQueued = false; padPress.clear();
+    jumpHeld = false; duckHeld = false; jumpQueued = false; padPress.clear(); paintTouchBtns();
     announce('Paused. Score ' + score + '.');
     showActions('Paused', 'Score ' + score, 'Resume', resume, 'Main menu', openMenu);
   }
@@ -532,32 +572,43 @@
     if (j && !jumpHeld) pressJump(); else if (!j) releaseJump();
   }
   let keyJump = false, keyDuck = false;
+  function paintTouchBtns() {
+    const vals = Array.from(padPress.values());
+    btnJump.classList.toggle('on', vals.indexOf('jump') >= 0);
+    btnDuck.classList.toggle('on', vals.indexOf('duck') >= 0);
+  }
   canvas.addEventListener('pointerdown', e => {
     audio();
     if (e.pointerType === 'touch' && !touchUI) { touchUI = true; layout(); }
     if (state !== 'playing') return;
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
-    const p = padAt(e.clientX, e.clientY);
-    padPress.set(e.pointerId, p ? p.id : 'field');
+    padPress.set(e.pointerId, 'field');
     syncPads();
   });
-  canvas.addEventListener('pointermove', e => {
-    if (!padPress.has(e.pointerId) || state !== 'playing') return;
-    const cur = padPress.get(e.pointerId);
-    if (cur === 'field') return;
-    const p = padAt(e.clientX, e.clientY);       // dito trascinato da un pulsante all'altro
-    if (p && p.id !== cur) { padPress.set(e.pointerId, p.id); syncPads(); }
-  });
-  const up = e => { if (padPress.delete(e.pointerId)) syncPads(); };
+  const up = e => { if (padPress.delete(e.pointerId)) { paintTouchBtns(); syncPads(); } };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // pulsanti touch veri (DOM): JUMP a destra, DUCK a sinistra, fantasma
+  // a riposo e ben visibili mentre premuti; multitouch indipendente
+  for (const [btn, id] of [[btnJump, 'jump'], [btnDuck, 'duck']]) {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); audio();
+      if (e.pointerType === 'touch' && !touchUI) touchUI = true;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
+      padPress.set(e.pointerId, id); paintTouchBtns(); syncPads();
+    });
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  }
 
   const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'], DUCK_KEYS = ['ArrowDown', 'KeyS'];
   document.addEventListener('keydown', e => {
     const onButton = e.target && e.target.tagName === 'BUTTON';
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+      if (e.code === 'Escape' && fsElement()) return; // Esc esce dal fullscreen, niente pausa
       e.preventDefault();
       if (state === 'playing') pause(); else if (state === 'paused') resume();
       return;
@@ -594,10 +645,34 @@
   press(ovSecondary, () => ovActions.secondary && ovActions.secondary());
   press(btnPause, () => { if (state === 'playing') pause(); else if (state === 'paused') resume(); });
   press(btnSound, () => setSound(!soundOn));
-  for (const b of [btnPause, btnSound]) b.addEventListener('pointerdown', e => e.stopPropagation());
+  for (const b of [btnPause, btnSound, btnFs]) b.addEventListener('pointerdown', e => e.stopPropagation());
+  // ── fullscreen: pulsante rosso dentro il gioco, anche in menu ──
+  // Safari iPhone non ha il fullscreen degli elementi: pulsante nascosto.
+  // Se la richiesta viene rifiutata (iframe senza allowfullscreen) si nasconde.
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    const el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  press(btnFs, () => {
+    try {
+      let pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        const el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(() => btnFs.classList.add('hidden'));
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  window.addEventListener('blur', () => { keyJump = false; keyDuck = false; padPress.clear(); if (dino) syncPads(); pause(); });
+  window.addEventListener('blur', () => { keyJump = false; keyDuck = false; padPress.clear(); paintTouchBtns(); if (dino) syncPads(); pause(); });
   window.addEventListener('resize', resize);
 
   // ── disposizioni per screenshot/prove (non toccano salvataggi) ──
