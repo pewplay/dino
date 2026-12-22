@@ -1,9 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "T-Rex Dino",
-  "description": "Run with a little green T-Rex, jump over rocks and spiky plants and duck under flying beetles in a free endless runner that keeps speeding up.",
-  "about": "T-Rex Dino is a simple endless runner with a friendly green dinosaur. It sprints across a sunny canyon of sand and terracotta mesas on its own, and your only job is to keep it alive: jump over rocks and clusters of spiky plants, and duck under the beetles that buzz in at different heights.\n\nThe run starts calm and gets faster every second, so obstacles arrive sooner and groups get wider. Low beetles must be jumped, mid-height beetles must be ducked, and high ones fly over your head if you just keep running. Hold the jump for a higher leap, or press down in the air to drop quickly and get ready for the next obstacle. Every 100 points the score flashes, and your best score is saved for each pace.\n\nChoose Easy, Normal or Fast before you start. The game follows the light or dark theme of the site and fills any screen with no bars: pace top-left, a big scoreboard top-centre, and a red fullscreen button top-right (hidden where fullscreen is not supported, like iPhone Safari). On touch screens small ghost JUMP and DUCK buttons sit at the bottom corners — see-through at rest, solid while pressed — and never cover the running track; on desktop they stay hidden. It can be played entirely with the keyboard, pauses by itself when the tab loses focus, and announces the start, every 100 points, the pause and the final score to screen readers.",
-  "howToPlay": "The T-Rex runs by itself. Press Space or the Up arrow, or tap JUMP, to jump over rocks, spiky plants and low beetles; hold it for a higher jump. Press the Down arrow or hold DUCK to duck under mid-height beetles, or to drop faster while in the air. The run ends when you hit an obstacle, and the score grows with the distance you cover.",
+  "seoTitle": "T-Rex Dino: Free Endless Runner Jumping Game",
+  "description": "T-Rex Dino is a free online endless runner: jump rocks and spiky plants, duck flying beetles and survive as the pace keeps rising.",
+  "about": "T-Rex Dino is a simple endless runner with a friendly green dinosaur. It sprints across a sunny canyon of sand and terracotta mesas on its own, and your only job is to keep it alive: jump over rocks and clusters of spiky plants, and duck under the beetles that buzz in at different heights.\n\nThe run starts calm and gets faster every second, so obstacles arrive sooner and groups get wider. Low beetles must be jumped, mid-height beetles must be ducked, and high ones fly over your head if you just keep running. Hold the jump for a higher leap, or press down in the air to drop quickly and get ready for the next obstacle. Every 100 points the score flashes, and your best score is saved for each pace.\n\nChoose Easy, Normal or Fast before you start. The game fills any screen with no bars. On touch screens small ghost JUMP and DUCK buttons sit at the bottom corners — see-through at rest, solid while pressed — and never cover the running track; on desktop they stay hidden. It can be played entirely with the keyboard, pauses by itself when the tab loses focus, and announces the start, every 100 points, the pause and the final score to screen readers.",
+  "howToPlay": "T-Rex Dino is an endless runner where you keep a sprinting green dinosaur alive for as long as possible. The T-Rex runs by itself. Press Space, W or the Up arrow, or tap JUMP, to clear rocks, spiky plants and low beetles, and hold for a higher jump. Press the Down arrow or S, or hold DUCK, to slip under mid-height beetles or to drop faster in the air. High beetles fly over you if you keep running.\n\nThe run ends when you hit an obstacle. Your score grows with the distance you cover, and the run speeds up every second, so obstacles come sooner and groups get wider. Pick Easy, Normal or Fast before starting; a best score is saved for each pace.",
   "controls": [
     {
       "input": "Space / ↑ / W",
@@ -47,12 +48,20 @@
   ],
   "faq": [
     {
+      "question": "How do you play T-Rex Dino?",
+      "answer": "Jump over ground obstacles and low beetles, duck under the middle ones, and keep running under high ones. Timing matters more as the pace increases."
+    },
+    {
+      "question": "Can you play T-Rex Dino with a keyboard?",
+      "answer": "Yes, the whole game works from the keyboard. Jump with Space, W or the Up arrow, duck with S or the Down arrow, and pause with P or Esc."
+    },
+    {
       "question": "Is T-Rex Dino free to play?",
       "answer": "Yes. T-Rex Dino is completely free and runs in your browser with no download or account."
     },
     {
       "question": "Can I play T-Rex Dino on a phone or tablet?",
-      "answer": "Yes. On touch screens small ghost JUMP and DUCK buttons appear at the bottom corners (see-through at rest, solid while pressed), and you can also tap the field to jump. It works held upright or sideways, and the red button top-right toggles fullscreen where the browser supports it."
+      "answer": "Yes. On touch screens small ghost JUMP and DUCK buttons appear at the bottom corners (see-through at rest, solid while pressed), and you can also tap the field to jump. It works held upright or sideways."
     },
     {
       "question": "Is my best score saved?",
